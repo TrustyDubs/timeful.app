@@ -323,12 +323,23 @@
             </div>
           </template>
         </v-switch>
+        <BestTimesMinOverlapSlider
+          :showBestTimes="showBestTimes"
+          :numResponses="respondents.length"
+          :minOverlap="minBestTimesOverlap"
+          :daysOnly="event.daysOnly"
+          @update:minOverlap="(val) => $emit('update:minBestTimesOverlap', val)"
+        />
         <EventOptions
           :event="event"
           :showEventOptions="showEventOptions"
           @toggleShowEventOptions="$emit('toggleShowEventOptions')"
           :showBestTimes="showBestTimes"
           @update:showBestTimes="(val) => $emit('update:showBestTimes', val)"
+          :minBestTimesOverlap="minBestTimesOverlap"
+          @update:minBestTimesOverlap="
+            (val) => $emit('update:minBestTimesOverlap', val)
+          "
           :hideIfNeeded="hideIfNeeded"
           @update:hideIfNeeded="(val) => $emit('update:hideIfNeeded', val)"
           :showCalendarEvents="showCalendarEvents"
@@ -430,11 +441,12 @@ import UserAvatarContent from "../UserAvatarContent.vue"
 import { mapState, mapActions } from "vuex"
 import EventOptions from "./EventOptions.vue"
 import OverflowGradient from "@/components/OverflowGradient.vue"
+import BestTimesMinOverlapSlider from "./BestTimesMinOverlapSlider.vue"
 
 export default {
   name: "RespondentsList",
 
-  components: { UserAvatarContent, EventOptions, OverflowGradient },
+  components: { UserAvatarContent, EventOptions, OverflowGradient, BestTimesMinOverlapSlider },
 
   props: {
     eventId: { type: String, required: true },
@@ -456,6 +468,7 @@ export default {
     responsesFormatted: { type: Map, required: true },
     timezone: { type: Object, required: true },
     showBestTimes: { type: Boolean, required: true },
+    minBestTimesOverlap: { type: Number, default: null },
     hideIfNeeded: { type: Boolean, required: true },
     startCalendarOnMonday: { type: Boolean, default: false },
     showEventOptions: { type: Boolean, required: true },

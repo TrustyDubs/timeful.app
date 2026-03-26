@@ -55,6 +55,8 @@
             :event="event"
             :showBestTimes="showBestTimes"
             @update:showBestTimes="(val) => $emit('update:showBestTimes', val)"
+            :minBestTimesOverlap="minBestTimesOverlap"
+            @update:minBestTimesOverlap="(val) => $emit('update:minBestTimesOverlap', val)"
             :hideIfNeeded="hideIfNeeded"
             @update:hideIfNeeded="(val) => $emit('update:hideIfNeeded', val)"
             :showEventOptions="showEventOptions"
@@ -183,6 +185,7 @@ export default {
     curTimezone: { type: Object, required: true },
     startCalendarOnMonday: { type: Boolean, default: false },
     showBestTimes: { type: Boolean, required: true },
+    minBestTimesOverlap: { type: Number, default: null },
     hideIfNeeded: { type: Boolean, required: true },
     isWeekly: { type: Boolean, required: true },
     calendarPermissionGranted: { type: Boolean, required: true },

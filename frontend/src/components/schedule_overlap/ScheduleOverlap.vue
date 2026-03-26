@@ -84,6 +84,7 @@
                   :states="states"
                   :cur-timezone.sync="curTimezone"
                   :show-best-times.sync="showBestTimes"
+                  :min-best-times-overlap.sync="minBestTimesOverlap"
                   :hide-if-needed.sync="hideIfNeeded"
                   :is-weekly="isWeekly"
                   :calendar-permission-granted="calendarPermissionGranted"
@@ -485,6 +486,7 @@
                   :states="states"
                   :cur-timezone.sync="curTimezone"
                   :show-best-times.sync="showBestTimes"
+                  :min-best-times-overlap.sync="minBestTimesOverlap"
                   :hide-if-needed.sync="hideIfNeeded"
                   :is-weekly="isWeekly"
                   :calendar-permission-granted="calendarPermissionGranted"
@@ -825,6 +827,7 @@
                   :responsesFormatted="responsesFormatted"
                   :timezone="curTimezone"
                   :show-best-times.sync="showBestTimes"
+                  :min-best-times-overlap.sync="minBestTimesOverlap"
                   :hide-if-needed.sync="hideIfNeeded"
                   :start-calendar-on-monday.sync="startCalendarOnMonday"
                   :show-event-options="showEventOptions"
@@ -852,6 +855,7 @@
           :states="states"
           :cur-timezone.sync="curTimezone"
           :show-best-times.sync="showBestTimes"
+          :min-best-times-overlap.sync="minBestTimesOverlap"
           :hide-if-needed.sync="hideIfNeeded"
           :start-calendar-on-monday.sync="startCalendarOnMonday"
           :is-weekly="isWeekly"
@@ -946,6 +950,7 @@
                   :responsesFormatted="responsesFormatted"
                   :timezone="curTimezone"
                   :show-best-times.sync="showBestTimes"
+                  :min-best-times-overlap.sync="minBestTimesOverlap"
                   :hide-if-needed.sync="hideIfNeeded"
                   :show-event-options="showEventOptions"
                   :guestAddedAvailability="guestAddedAvailability"
@@ -1154,6 +1159,11 @@ export default {
         localStorage["showBestTimes"] == undefined
           ? false
           : localStorage["showBestTimes"] == "true",
+      minBestTimesOverlap: Number.isFinite(
+        Number.parseInt(localStorage["minBestTimesOverlap"], 10)
+      )
+        ? Number.parseInt(localStorage["minBestTimesOverlap"], 10)
+        : null,
       hideIfNeeded: false,
 
       /* Variables for drag stuff */
@@ -1855,6 +1865,11 @@ export default {
       }
 
       return max
+    },
+    effectiveMinBestTimesOverlap() {
+      const fallback = Math.max(this.max, 1)
+      const raw = this.minBestTimesOverlap ?? fallback
+      return Math.min(Math.max(this.respondents.length, 1), Math.max(1, raw))
     },
     /** Returns a set containing the times for the event if it has specific times */
     specificTimesSet() {
@@ -3220,8 +3235,8 @@ export default {
             : this.respondents.length
 
         if (this.defaultState === this.states.BEST_TIMES) {
-          if (max > 0 && numRespondents === max) {
-            // Only set timeslot to green for the times that most people are available
+          if (max > 0 && numRespondents >= this.effectiveMinBestTimesOverlap) {
+            // Only set timeslot to green for times at or above the selected overlap threshold
             if (totalRespondents === 1 || this.overlayAvailability) {
               // Make single responses less saturated
               const green = "#00994C88"
@@ -4004,11 +4019,27 @@ export default {
     },
     onShowBestTimesChange() {
       localStorage["showBestTimes"] = this.showBestTimes
+      if (this.showBestTimes && this.minBestTimesOverlap == null) {
+        this.updateMinBestTimesOverlap(this.max)
+      }
       if (
         this.state == this.states.BEST_TIMES ||
         this.state == this.states.HEATMAP
       )
         this.state = this.defaultState
+    },
+    updateMinBestTimesOverlap(val) {
+      if (val == null) {
+        this.minBestTimesOverlap = null
+        delete localStorage["minBestTimesOverlap"]
+        return
+      }
+      const clamped = Math.min(
+        Math.max(this.respondents.length, 1),
+        Math.max(1, Number(val))
+      )
+      this.minBestTimesOverlap = clamped
+      localStorage["minBestTimesOverlap"] = String(clamped)
     },
     toggleShowEditOptions() {
       this.showEditOptions = !this.showEditOptions
@@ -4523,6 +4554,16 @@ export default {
     },
     showBestTimes() {
       this.onShowBestTimesChange()
+    },
+    respondents() {
+      if (this.minBestTimesOverlap == null) return
+      const clamped = Math.min(
+        Math.max(this.respondents.length, 1),
+        Math.max(1, this.minBestTimesOverlap)
+      )
+      if (clamped !== this.minBestTimesOverlap) {
+        this.updateMinBestTimesOverlap(clamped)
+      }
     },
     startCalendarOnMonday() {
       localStorage["startCalendarOnMonday"] = this.startCalendarOnMonday

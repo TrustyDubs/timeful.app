@@ -20,6 +20,14 @@
           </div>
         </template>
       </v-switch>
+      <BestTimesMinOverlapSlider
+        v-if="isPhone"
+        :showBestTimes="showBestTimes"
+        :numResponses="numResponses"
+        :minOverlap="minBestTimesOverlap"
+        :daysOnly="event.daysOnly"
+        @update:minOverlap="(val) => $emit('update:minBestTimesOverlap', val)"
+      />
       <v-switch
         v-if="numResponses >= 1 && !isGroup"
         inset
@@ -67,17 +75,20 @@
 import { isPhone } from "@/utils"
 import { eventTypes } from "@/constants"
 import ExpandableSection from "@/components/ExpandableSection.vue"
+import BestTimesMinOverlapSlider from "./BestTimesMinOverlapSlider.vue"
 
 export default {
   name: "EventOptions",
 
   components: {
     ExpandableSection,
+    BestTimesMinOverlapSlider,
   },
 
   props: {
     event: { type: Object, required: true },
     showBestTimes: { type: Boolean, required: true },
+    minBestTimesOverlap: { type: Number, default: null },
     hideIfNeeded: { type: Boolean, required: true },
     numResponses: { type: Number, required: true },
     showEventOptions: { type: Boolean, required: true },
